@@ -24,6 +24,17 @@ message is dismissed, the game simply continues as normal.
    your custom text, so the message appears in the Error applet.
 5. When the message is closed, the game resumes normally.
 
+### Getting to the right screen
+
+On the console, start Mario Kart 8 Deluxe and:
+
+1. From the main menu, open **Wireless Play**.
+2. Hold **L + R** and click the **left stick** (L3) to open the hidden **LAN Play** mode.
+3. Choose **Create Room** to host a LAN Play room.
+4. Stay on the **character select / player selection** screen — do **not** start a race.
+
+The console must be on the same local network as the computer running the tool.
+
 ### Tested successfully on
 
 | Platform | Mario Kart 8 Deluxe update | Firmware |
