@@ -11,6 +11,7 @@
   "scripts": {
     "exploit": "node src/cli.ts",
     "start": "node src/cli.ts",
+    "bridge": "node src/bridge-cli.ts",
     "test": "node --test tests/core/*.test.ts tests/versions/*.test.ts tests/versions/*/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

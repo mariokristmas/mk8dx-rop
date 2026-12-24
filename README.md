@@ -154,6 +154,11 @@ npm run exploit -- --version 3.0.4 --target 127.0.0.1 --verbose
 
 # custom clean-return display text (max 36 ASCII bytes)
 npm run exploit -- --target 127.0.0.1 --text "Clean v4!" --verbose
+
+# experimental v3.0.5 game-thread/ROP bridge prototype (feature branch)
+# auto v3.0.5 leak/selection flow, then V3-A staging + V3-B main+0x573a90
+# thread launch; worker thread displays the Error applet and sleeps after dismissal.
+npm run bridge -- --target 127.0.0.1 --text "Thread OK" --verbose
 ```
 
 Other scripts / options:
