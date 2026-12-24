@@ -157,7 +157,8 @@ npm run exploit -- --target 127.0.0.1 --text "Clean v4!" --verbose
 
 # experimental v3.0.5 game-thread/ROP bridge prototype (feature branch)
 # auto v3.0.5 leak/selection flow, then V3-A staging + V3-B main+0x573a90
-# thread launch; worker thread displays the Error applet and sleeps after dismissal.
+# thread launch; worker thread calls nn::fs::GetEntryType("/"), displays the
+# Error applet, then enters a persistent GetEntryType/SleepThread loop.
 npm run bridge -- --target 127.0.0.1 --text "Thread OK" --verbose
 ```
 

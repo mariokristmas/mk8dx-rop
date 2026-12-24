@@ -43,11 +43,11 @@ async function main(): Promise<void> {
   await runExploitAuto(options, logger, {
     sendV3Display: sendV305ThreadBridgePackets,
     v3DisplayDescription:
-      "staging v3.0.5 thread object/context/vtable/ROP in scratch via V3-A clean writes then a V3-B thread-launch call " +
-      "to main+0x573a90",
+      "staging v3.0.5 thread object/contexts/vtable/smoke+loop ROP in scratch via V3-A clean writes then a V3-B " +
+      "thread-launch call to main+0x573a90",
     v3DoneDescription:
-      "v3.0.5 thread bridge staged and launched (V3-B returned cleanly to update); the new worker thread should display " +
-      "the Error applet and then sleep after dismissal",
+      "v3.0.5 thread bridge milestone 2 staged and launched (V3-B returned cleanly to update); the new worker thread " +
+      "should call GetEntryType(\"/\"), display the Error applet, then enter the persistent GetEntryType/SleepThread loop",
     enforceDisplayProfile: (profile) => {
       if (profile.id !== "3.0.5" || profile.chain !== "v304-b1-rop") {
         throw new Error(
