@@ -71,14 +71,13 @@ with explicit game-version profiles and a fail-closed automatic detector:
   wire geometry and byte-identical V3-A/V3-B payloads with v3.0.4 at the same
   `main_base`/text (shifted 3.0.5 profile values remain for diagnostics).
 - **`auto` (default, or explicit `--version auto`):** shared `K_pia`/`piaTickMs`
-  first, then a **post-K_pia** plaintext Pia type-1 probe as a diagnostic family
-  hint only (valid Pia reply => v3 hint; silence => v4-candidate hint; live
-  v3.0.5 may be silent and does **not** gate selection), followed by the
-  universal **encrypted type-2 type-3 W leak** and **Chain A raw leak**. The
-  leaked vptr low12 selects the profile fail-closed before any destructive ROP:
-  `0x560` => unified v3 profile `3.0.5` (valid for 3.0.4/3.0.5; sends unified
-  B-1 from source B and **no** N-1/K-1/L-3), `0x580` => `4.0.0`, `0x620` =>
-  `4.0.1`; unknown/misaligned leaks abort before B-1/N-1/K-1/L-3.
+  first, then the universal **encrypted type-2 type-3 W leak** (with host-ready
+  retries), then a plaintext Pia type-1 probe as a diagnostic family hint
+  (valid Pia reply => v3 hint -> v3 L-5 leak; silence => v4-candidate -> Chain A
+  leak; live v3.0.5 may still be silent and does **not** gate selection). Leaked
+  fingerprints select fail-closed before any destructive ROP: `0x560` =>
+  unified v3 profile `3.0.5` (valid for 3.0.4/3.0.5; sends unified B-1 from
+  source B and **no** N-1/K-1/L-3), `0x580` => `4.0.0`, `0x620` => `4.0.1`.
 - **Default payload (no flag): clean-return custom-text display** for all
   profiles and `auto`, max 36 ASCII bytes (dialog + fullscreen):
   - v3.0.4/v3.0.5: stages `ApplicationErrorArg` at scratch via repeated
@@ -182,28 +181,35 @@ these stages before any destructive ROP packet:
    budget of **36 ASCII bytes** for both v3 and v4 (staged `ApplicationErrorArg`
    dialog + fullscreen). Pure display plans are validated first.
 2. **Shared `K_pia` + wait:** UDP `:30000` active type-0 query + `piaTickMs`
-   key-install wait (identical for v3/v4), before the plaintext probe.
-3. **Post-K_pia plaintext probe (diagnostic hint only):** sends four 0x4c-byte
+   key-wait (identical for v3/v4).
+3. **Universal encrypted W leak:** encrypted type-2 type-3 `0x4400`
+   request/reply on `:40000` (works on v3.0.5 and v4.0.x after `K_pia`). The
+   exact host connection ID from the `0x551` reply is tried first, then the
+   `c000..c003` candidates; if the responder is silent (host room still warming
+   up / not post-mesh yet) the whole candidate set is retried up to 3 rounds.
+4. **Post-W plaintext probe (diagnostic hint only):** sends four 0x4c-byte
    plaintext Pia type-1 LAN type-3 `0x4400` requests (`flags 0x01`, ports
-   `0xc000..0xc003`) from a fresh ephemeral UDP socket per attempt
-   (default `2` attempts x `1000` ms, 100 ms retry gap; ephemeral ports avoid
-   the fixed source ports). Any valid
-   Pia reply (`len >= 0x24`, magic `32 ab 98 64`, type byte `1` or `2`) logs a
-   `v3` hint; silence logs a `v4 candidate` hint. **The probe never selects or
-   blocks a profile:** live v3.0.5 was silent here, while the subsequent
-   encrypted W leak and Chain A leak both succeeded.
-4. **Universal encrypted W leak + Chain A raw leak:** encrypted type-2 type-3
-   `0x4400` request/reply (works on v3.0.5 and v4.0.x after `K_pia`), then
-   profile-independent Chain A (source A port `45123`) SendJoinResponse raw leak
-   `vptr = LE64(body[0x93..0x9b])`. No N-1/K-1/L-3 or B-1 is sent before
-   selection.
-5. **Fail-closed fingerprint selection:** `vptr & 0xfff` must uniquely match:
+   `0xc000..0xc003`) from a fresh ephemeral UDP socket per attempt (default
+   `2` attempts x `1000` ms, 100 ms retry gap). Runs after the W leak so the
+   type-3 responder is already live. Any valid Pia reply (`len >= 0x24`, magic
+   `32 ab 98 64`, type byte `1` or `2`) logs a `v3` hint; silence logs a
+   `v4 candidate` hint. **The probe never selects or blocks a profile:**
+   v3.0.5 can still be silent here.
+5. **Family routing:**
+   - probe reply (v3 hint): v3 **L-5** 13-fill + direct-echo main-base leak
+     with `V305_PROFILE` from source A port `45123` / source B port `45124`
+     (no Chain A); requires low12 `0x560` and positive page-aligned
+     `main_base`.
+   - probe silent: profile-independent **Chain A** (source A port `45123`)
+     SendJoinResponse raw leak `vptr = LE64(body[0x93..0x9b])`.
+6. **Fail-closed fingerprint selection (probe-silent Chain A path):**
+   `vptr & 0xfff` must uniquely match:
    - `0x560` => unified `3.0.4`/`3.0.5` profile `3.0.5`
      (`main_base = vptr - 0x12d3560`, page-aligned/positive);
    - `0x580` => `4.0.0` (`main_base = vptr - 0x12d9580`);
    - `0x620` => `4.0.1` (`main_base = vptr - 0x12d8620`).
    Unknown/ambiguous/misaligned leaks abort before any destructive packet.
-6. **Default clean-return display by selected profile:**
+7. **Default clean-return display by selected profile:**
    - v3 (`0x560`): **do not send N-1/K-1/L-3**; from fresh source B
      (port `45124`) using `V305_PROFILE` and the leaked `main_base`, stage
      `ApplicationErrorArg` as V3-A clean-write B-1 packets (100 ms gaps) and
@@ -216,19 +222,19 @@ these stages before any destructive ROP packet:
      display record calls `ShowApplicationError(S)` via the call trampoline;
      applet blocks while open, clean return after dismissal.
 
-Examples (auto is now the default; probe is post-`K_pia` 2x1000 ms default):
+Examples (auto is now the default; probe is post-W 2x1000 ms default):
 
 ```sh
 npm run exploit -- --version auto --target 127.0.0.1 --verbose
 ```
 
-Verbose logs show `K_pia`, then probe evidence (`reply type=... from ...
--> family hint=v3` or `no valid Pia reply ... -> family hint=v4 candidate`;
-the probe is only a hint), encrypted W leak, Chain A raw leak, selected
+Verbose logs show `K_pia`, encrypted W leak (retried if the host responder is
+warming up), then probe evidence (`reply type=... from ... -> family hint=v3`
+or `no valid Pia reply ... -> family hint=v4 candidate`; the probe is only a
+hint), the selected leak (`L-5` on a v3 hint, otherwise Chain A), selected
 profile, `vptr`, `low12`, `main_base` and the fail-closed abort reason if no
-profile matches. On a live v3.0.5 target the post-`K_pia` plaintext probe may
-still be silent; the encrypted W leak and Chain A raw leak succeed and
-`low12 0x560` selects `3.0.5` (unified v3 B-1, no N-1/K-1/L-3).
+profile matches. On a live v3.0.5 target the plaintext probe may still be
+silent; Chain A then succeeds and `low12 0x560` selects `3.0.5`.
 
 On Node >= 22.18 you can run `npm test` / `npm run exploit` without running
 `npm install` first; all runtime and self-test code uses only Node built-ins.
@@ -632,8 +638,8 @@ requirement. It verifies:
   still rejects `0x560` on the v4-only path.
 - Auto CLI/preflight (36-byte clean-display text budget, removed payload/
   diagnostic/timing/override flags rejected as unknown) and
-  mocked-stage orchestrator ordering: `K_pia` + `piaTickMs` -> post-`K_pia`
-  probe -> encrypted type-2 W leak -> Chain A raw leak -> selection -> default
+  mocked-stage orchestrator ordering: `K_pia` + `piaTickMs` -> encrypted
+  type-2 W leak -> post-W probe -> leak/Chain A -> selection -> default
   clean-return display. Tests cover silent probe + Chain A `0x560` selecting
   v3 (8 V3-A staging packets + 1 V3-B ShowApplicationError call for default
   `Mario Kristmas!`, no N-1/K-1/L-3), v4 `0x580`/`0x620` selecting their
@@ -762,5 +768,11 @@ auto-detects the source/victim LAN IPv4 and subnet broadcast.
   Switch 2 v4.0.x is intentionally untested (offline fw 23.5.0, single copy).
 - Only test on your own hardware after explicit approval; do not run against
   Nintendo online services.
+- **Fully close and relaunch MK8DX** when resetting a LAN Play host room
+  (HOME → X → Close); merely leaving/re-entering the room can leave stale Pia
+  transport sockets (`hostConnectionId` port increments `0xc001`, `0xc002`).
+  Disconnect any VPN or enable local-LAN split-tunnel bypass during tests, as
+  VPN clients can disrupt local UDP routing/firewalling even when `en0` is
+  auto-detected.
 - LDN/local-wireless testing requires an approved experiment plan; this
   program targets the LAN Play UDP path.
