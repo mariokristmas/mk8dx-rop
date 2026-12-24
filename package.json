@@ -2,6 +2,7 @@
   "name": "mk8dx-exploit-ts",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "TypeScript implementation of MK8DX LAN/Pia exploit chains with auto version detection (v4.0.1, v4.0.0, v3.0.5, v3.0.4) and survivable clean-return V3-A/V3-B/V4-A/V4 clean-display modes (no GDB dependency)",
   "type": "module",
   "engines": {
