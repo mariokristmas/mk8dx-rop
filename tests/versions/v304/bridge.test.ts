@@ -468,7 +468,8 @@ test("runExploitAuto v3 hook can replace the display stage with the thread bridg
     delay: (async (ms) => {
       delays.push(ms);
     }) as AutoDeps["delay"],
-    sendV3Display: (o, p, s, m, l, st, d) => sendV305ThreadBridgePackets(o, p, s, m, l, st, d, "diagnostic"),
+    sendV3Display: (options, profile, socketB, mainBase, logger, stageLabel, delayFn) =>
+      sendV305ThreadBridgePackets(options, profile, socketB, mainBase, logger, stageLabel, delayFn, "diagnostic"),
     v3DisplayDescription: "test bridge stage",
     v3DoneDescription: "test bridge done",
     enforceDisplayProfile: (profile) => {

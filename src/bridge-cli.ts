@@ -14,7 +14,7 @@ import { formatVersionList } from "./versions/index.ts";
 import { sendV305ThreadBridgePackets, type V305BridgeMode } from "./versions/v304/bridge.ts";
 
 function resolveBridgeMode(): V305BridgeMode {
-  const raw = (process.env.MK8DX_BRIDGE_MODE ?? "diagnostic").trim().toLowerCase();
+  const raw = (process.env.MK8DX_BRIDGE_MODE ?? "fs-loop").trim().toLowerCase();
   if (raw === "diagnostic" || raw === "fs-loop" || raw === "show-only") {
     return raw;
   }
@@ -32,7 +32,7 @@ async function main(): Promise<void> {
         "Experimental thread-bridge entrypoint (npm run bridge):\n" +
         "  Uses the same options, auto v3.0.5 detection only, and stages a game worker thread via V3-A/V3-B.\n" +
         "  Requires auto selection of MK8DX 3.0.5 (do not pass an explicit --version profile).\n" +
-        "  Environment MK8DX_BRIDGE_MODE: diagnostic (default; two applets around GetEntryType), fs-loop or show-only.\n"
+        "  Environment MK8DX_BRIDGE_MODE: fs-loop (default), diagnostic (two applets around GetEntryType) or show-only.\n"
     );
     return;
   }

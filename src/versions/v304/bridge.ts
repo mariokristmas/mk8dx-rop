@@ -4,14 +4,14 @@
  * Provides a safe two-argument native FS call primitive and a persistent
  * worker loop through the SDK context-restore gadget.  Three build modes:
  *
- *   - "diagnostic" (bridge-cli default while debugging):
- *       ShowApplicationError(appError)                  [visible checkpoint 1]
- *       -> restore fsContext -> GetEntryType(fsOut,"/")
- *       -> ShowApplicationError(appError)              [visible checkpoint 2]
+ *   - "fs-loop" (bridge-cli default):
+ *       GetEntryType(fsOut,"content:/") -> ShowApplicationError(appError)
  *       -> restore loopContext -> persistent loop:
- *            GetEntryType(fsOut,"/") -> SleepThread(10 ms) -> restore loopContext
- *   - "fs-loop":
- *       GetEntryType(fsOut,"/") -> ShowApplicationError(appError)
+ *            GetEntryType(fsOut,"content:/") -> SleepThread(10 ms) -> restore loopContext
+ *   - "diagnostic" (opt-in bisect mode via MK8DX_BRIDGE_MODE):
+ *       ShowApplicationError(appError)                  [visible checkpoint 1]
+ *       -> restore fsContext -> GetEntryType(fsOut,"content:/")
+ *       -> ShowApplicationError(appError)              [visible checkpoint 2]
  *       -> restore loopContext -> persistent loop
  *   - "show-only":
  *       ShowApplicationError(appError) -> SleepThread(INT64_MAX)
