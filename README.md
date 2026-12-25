@@ -160,6 +160,10 @@ npm run exploit -- --target 127.0.0.1 --text "Clean v4!" --verbose
 # thread launch. MK8DX_BRIDGE_MODE=diagnostic (default) shows two Error
 # applets around GetEntryType(fsOut, "content:/"); fs-loop runs GetEntryType
 # first then the applet and persistent loop; show-only skips the FS call.
+# Hardware-validated on stock Switch 2 fw 23.5.0 + MK8DX 3.0.5 BC (2026-12-25):
+# diagnostic showed "Thread OK" twice and the game stayed responsive after both
+# were dismissed, proving worker-thread ROP, GetEntryType(fsOut,"content:/"),
+# and the persistent GetEntryType/SleepThread loop.
 MK8DX_BRIDGE_MODE=diagnostic npm run bridge -- --target 127.0.0.1 --text "Thread OK" --verbose
 ```
 
