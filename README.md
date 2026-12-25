@@ -158,8 +158,8 @@ npm run exploit -- --target 127.0.0.1 --text "Clean v4!" --verbose
 # experimental v3.0.5 game-thread/ROP bridge prototype (feature branch)
 # auto v3.0.5 leak/selection flow, then V3-A staging + V3-B main+0x573a90
 # thread launch. MK8DX_BRIDGE_MODE=diagnostic (default) shows two Error
-# applets around GetEntryType("/"); fs-loop runs GetEntryType first then the
-# applet and persistent loop; show-only skips the FS call.
+# applets around GetEntryType(fsOut, "content:/"); fs-loop runs GetEntryType
+# first then the applet and persistent loop; show-only skips the FS call.
 MK8DX_BRIDGE_MODE=diagnostic npm run bridge -- --target 127.0.0.1 --text "Thread OK" --verbose
 ```
 

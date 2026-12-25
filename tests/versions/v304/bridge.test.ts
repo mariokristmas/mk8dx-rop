@@ -12,7 +12,7 @@ import {
   V305_BRIDGE_CORE_QWORD,
   V305_BRIDGE_FOREVER_NS,
   V305_BRIDGE_FS_SMOKE_PATH,
-  V305_BRIDGE_FS_SMOKE_PATH_QWORD,
+  V305_BRIDGE_FS_SMOKE_PATH_QWORDS,
   V305_BRIDGE_LAYOUT,
   V305_BRIDGE_LOOP_SLEEP_NS,
   V305_BRIDGE_MAIN_OFFSETS,
@@ -69,7 +69,7 @@ test("v3.0.5 layout covers all three ROP chains and the three contexts without o
   assert.equal(L.threadName, 0x1fc8);
   assert.equal(L.stackMeta, 0x1fd0);
   assert.equal(L.fsPath, 0x1fe8);
-  assert.equal(L.fsOut, 0x1ff0);
+  assert.equal(L.fsOut, 0x1ff8);
   assert.ok(L.rop0 + 0x40 <= L.rop1);
   assert.ok(L.rop1 + 0x60 <= L.loopRop);
   assert.ok(L.loopRop + 0x60 <= L.appError);
@@ -80,7 +80,7 @@ test("v3.0.5 layout covers all three ROP chains and the three contexts without o
   assert.ok(L.vtable + 0x18 <= L.threadName);
   assert.ok(L.threadName + 8 <= L.stackMeta);
   assert.ok(L.stackMeta + 0x18 <= L.fsPath);
-  assert.ok(L.fsPath + 8 <= L.fsOut);
+  assert.ok(L.fsPath + 16 <= L.fsOut);
   assert.ok(L.fsOut + 8 <= L.windowSize);
   // Lowest staged ROP SP main+0x129c040; zero run starts main+0x129a943.
   assert.equal(0x129b000 + L.rop0, 0x129c040);
@@ -143,9 +143,11 @@ test("fs-loop plan: GetEntryType -> ShowApplicationError -> persistent loop cont
   assert.equal(writeAt(plan, V305_BRIDGE_LAYOUT.threadName).value, V305_BRIDGE_THREAD_NAME_QWORD);
   assert.equal(writeAt(plan, V305_BRIDGE_LAYOUT.stackMeta + 0x00).value, 0n);
   assert.equal(writeAt(plan, V305_BRIDGE_LAYOUT.stackMeta + 0x08).value, 0n);
-  assert.equal(V305_BRIDGE_FS_SMOKE_PATH, "/");
-  assert.equal(V305_BRIDGE_FS_SMOKE_PATH_QWORD, 0x2fn);
-  assert.equal(writeAt(plan, V305_BRIDGE_LAYOUT.fsPath).value, 0x2fn);
+  assert.equal(V305_BRIDGE_FS_SMOKE_PATH, "content:/");
+  assert.equal(V305_BRIDGE_FS_SMOKE_PATH_QWORDS[0], 0x3a746e65746e6f63n); // "content:"
+  assert.equal(V305_BRIDGE_FS_SMOKE_PATH_QWORDS[1], 0x2fn); // "/\0..."
+  assert.equal(writeAt(plan, V305_BRIDGE_LAYOUT.fsPath).value, 0x3a746e65746e6f63n);
+  assert.equal(writeAt(plan, V305_BRIDGE_LAYOUT.fsPath + 8).value, 0x2fn);
   assert.equal(writeAt(plan, V305_BRIDGE_LAYOUT.fsOut).value, 0n);
 
   const rop1At = (offset: number) => V305_BRIDGE_LAYOUT.rop1 + offset;
@@ -263,7 +265,9 @@ test("diagnostic plan: ShowApp#1 -> fsContext -> GetEntryType -> ShowApp#2 -> lo
   assert.equal(writeAt(plan, V305_BRIDGE_LAYOUT.loopContext + V305_BRIDGE_CONTEXT_OFFSETS.x20).value, NATIVE_SDK_BASE + 0x4ff30n);
 
   assert.equal(plan.threadLaunchResult.callArg, obj);
-  assert.equal(writeAt(plan, V305_BRIDGE_LAYOUT.fsPath).value, 0x2fn);
+  assert.equal(writeAt(plan, V305_BRIDGE_LAYOUT.fsPath).value, 0x3a746e65746e6f63n);
+  assert.equal(writeAt(plan, V305_BRIDGE_LAYOUT.fsPath + 8).value, 0x2fn);
+  assert.equal(writeAt(plan, V305_BRIDGE_LAYOUT.fsOut).value, 0n);
 });
 
 test("show-only plan: ShowApplicationError -> SleepThread(forever), no FS context/loop writes", () => {
